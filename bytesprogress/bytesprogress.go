@@ -17,22 +17,18 @@ var _ io.Writer = (*Writer)(nil)
 
 // Callback is invoked whenever the configured byte step is reached or exceeded.
 //
-// total is the total number of bytes written to the Writer so far. It is
-// monotonically increasing and always reflects the exact cumulative total
-// at the moment the callback is fired.
+// total is the total number of bytes written to the Writer so far, and grows
+// from one call to the next.
 type Callback func(total int64)
 
-// Writer wraps an io.Writer-like use case by calling Callback every `Step` bytes.
+// Writer counts the bytes written to it and drops them, invoking its Callback
+// every step bytes. To write them somewhere too, use [io.MultiWriter].
 //
-// Key behaviors:
-//   - Every byte written contributes to the total, even if a single Write
-//     crosses the step boundary multiple times.
-//   - The callback is invoked **at most once per Write call**, even for very
-//     large writes. This prevents callback storms and keeps performance predictable.
-//   - If Step is 0 or negative, callbacks are completely disabled (but Total()
-//     continues to be updated correctly).
-//   - Writer is **not** safe for concurrent use by multiple goroutines.
-//     Wrap it with sync.Mutex if you need concurrent writes.
+//   - The callback is invoked at most once per Write call, however many steps
+//     the write covers.
+//   - Bytes left over after the last full step are not reported at the end:
+//     read them from [Writer.Total].
+//   - A Writer is not safe for concurrent use by multiple goroutines.
 type Writer struct {
 	callback Callback // called when pending >= step
 	step     int64    // byte interval between callbacks
@@ -41,7 +37,8 @@ type Writer struct {
 	pending int64 // bytes written since last callback
 }
 
-// New returns a new Writer that will invoke cb every `step` bytes.
+// New returns a new Writer that will invoke cb every step bytes. Where step is
+// not positive or cb is nil, it only counts.
 //
 // To receive an initial callback with total = 0, call the callback manually
 // before starting to write:

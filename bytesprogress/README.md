@@ -34,9 +34,16 @@ import (
 )
 
 func main() {
-    src, _ := os.Open("largefile.dat")
-    dst, _ := os.Create("copy.dat")
+    src, err := os.Open("largefile.dat")
+    if err != nil {
+        log.Fatal(err)
+    }
     defer src.Close()
+
+    dst, err := os.Create("copy.dat")
+    if err != nil {
+        log.Fatal(err)
+    }
     defer dst.Close()
 
     // Print progress every 1 MiB
@@ -44,11 +51,13 @@ func main() {
         log.Printf("%d MiB written", total/(1024*1024))
     })
 
-    // Write through the progress writer
-    _, err := io.Copy(io.MultiWriter(dst, progress), src)
-    if err != nil {
+    // Write to the file, and count what was written
+    if _, err := io.Copy(io.MultiWriter(dst, progress), src); err != nil {
         log.Fatal(err)
     }
+
+    // The bytes after the last full MiB have no callback of their own
+    log.Printf("done: %d bytes", progress.Total())
 }
 ```
 
