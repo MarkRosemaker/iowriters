@@ -3,19 +3,76 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/iowriters.svg)](https://pkg.go.dev/github.com/MarkRosemaker/iowriters) ![Code Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-`iowriters` is a collection of reusable [`io.Writer`](https://pkg.go.dev/io#Writer) implementations for common tasks.  
-All subpackages are zero‑dependency (standard library only) and follow Go’s minimalist philosophy.
+`iowriters` is a collection of small Go packages that each hold one reusable
+[`io.Writer`](https://pkg.go.dev/io#Writer), for programs that copy, download or compress data and want to do one more
+thing with it on the way.
+
+Because each is an ordinary `io.Writer`, it fits into the code you have: put it next to your file with `io.MultiWriter`,
+and `io.Copy` does the rest. They use nothing but the standard library.
+
+## Usage
+
+```sh
+go get github.com/MarkRosemaker/iowriters
+```
+
+This downloads a file and says how far it is after every 10 MB:
+
+```go
+package main
+
+import (
+	"io"
+	"log"
+	"net/http"
+	"os"
+
+	"github.com/MarkRosemaker/iowriters/bytesprogress"
+)
+
+func main() {
+	if err := download("https://go.dev/dl/go1.27.5.src.tar.gz", "go.tar.gz"); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func download(url, path string) error {
+	res, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	progress := bytesprogress.New(10_000_000, func(total int64) {
+		log.Printf("%d of %d MB", total/1_000_000, res.ContentLength/1_000_000)
+	})
+
+	if _, err := io.Copy(io.MultiWriter(f, progress), res.Body); err != nil {
+		return err
+	}
+
+	log.Printf("done: %d bytes", progress.Total())
+
+	return f.Close()
+}
+```
 
 ## Subpackages
 
 | Package | Description |
 |---------|-------------|
 | [`bytesprogress`](./bytesprogress/README.md) | Periodic progress callbacks every N bytes. |
-| *more to come* |  |
 
 ## Additional Information
 
 - [**Go Reference**](https://pkg.go.dev/github.com/MarkRosemaker/iowriters): API documentation.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 

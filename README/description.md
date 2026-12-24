@@ -1,2 +1,6 @@
-`iowriters` is a collection of reusable [`io.Writer`](https://pkg.go.dev/io#Writer) implementations for common tasks.  
-All subpackages are zero‑dependency (standard library only) and follow Go’s minimalist philosophy.
+`iowriters` is a collection of small Go packages that each hold one reusable
+[`io.Writer`](https://pkg.go.dev/io#Writer), for programs that copy, download or compress data and want to do one more
+thing with it on the way.
+
+Because each is an ordinary `io.Writer`, it fits into the code you have: put it next to your file with `io.MultiWriter`,
+and `io.Copy` does the rest. They use nothing but the standard library.
