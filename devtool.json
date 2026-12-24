@@ -1,7 +1,7 @@
 {
 	"description": "Small Go packages that each hold one reusable io.Writer, using only the standard library. The first, bytesprogress, reports how many bytes of a copy, download or upload are done.",
 	"coverage": 100,
-	"devtoolVersion": "v0.0.0-20261224124355-a14b11c03d02",
+	"devtoolVersion": "v0.0.0-20261224221952-8eef931b102f",
 	"reviewed": "2026-12-24T02:06:25Z",
 	"kind": "library",
 	"tools": {
